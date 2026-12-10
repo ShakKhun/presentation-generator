@@ -1,7 +1,93 @@
 /**
  * Theme system — variables only; components consume var(--*).
+ *
+ * Phase 0: Establishes new light-modern design tokens in :root and
+ * [data-theme="light-modern"] while preserving legacy deck tokens and
+ * alternative themes (dark-academy, pink-girly) for future restoration.
  */
 
+:root {
+  /* === Core Semantic Colors (light-modern) === */
+  --color-brand: #2E86FF;
+  --color-brand-soft: #E8F0FF;
+  --color-brand-strong: #1A6BDD;
+
+  --color-success: #10B981;
+  --color-success-soft: #D1FAE5;
+  --color-error: #EF4444;
+  --color-error-soft: #FEE2E2;
+  --color-warning: #F59E0B;
+  --color-warning-soft: #FEF3C7;
+  --color-info: #3B82F6;
+  --color-info-soft: #DBEAFE;
+
+  --color-bg: #FAFBFD;
+  --color-surface: #FFFFFF;
+  --color-surface-elevated: #FFFFFF;
+  --color-border: #E4E7EC;
+  --color-border-strong: #D1D5DB;
+
+  --color-text: #111827;
+  --color-text-secondary: #6B7280;
+  --color-text-muted: #9CA3AF;
+  --color-text-inverse: #FFFFFF;
+
+  --color-highlight: #FEF08A;
+  --color-highlight-text: #713F12;
+
+  /* === Typography Scale === */
+  --font-display: "Segoe UI", "Helvetica Neue", system-ui, sans-serif;
+  --font-body: "Segoe UI", "Helvetica Neue", system-ui, sans-serif;
+  --font-mono: "SF Mono", "Fira Code", "Consolas", monospace;
+
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.25rem;
+  --text-2xl: 1.5rem;
+  --text-3xl: 2rem;
+  --text-4xl: 2.5rem;
+
+  --leading-tight: 1.15;
+  --leading-snug: 1.35;
+  --leading-normal: 1.55;
+  --leading-relaxed: 1.7;
+
+  /* === Spacing & Layout Tokens === */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+
+  --container-max: 880px;
+  --container-narrow: 720px;
+  --container-wide: 1040px;
+  --gap-card: 16px;
+  --gap-inline: 8px;
+
+  /* === Radii === */
+  --radius-sm: 8px;
+  --radius-md: 16px;
+  --radius-lg: 24px;
+  --radius-pill: 9999px;
+
+  /* === Shadows === */
+  --shadow-sm: 0 1px 2px rgba(17, 24, 39, 0.06), 0 1px 3px rgba(17, 24, 39, 0.1);
+  --shadow-md: 0 4px 12px rgba(17, 24, 39, 0.08), 0 2px 4px rgba(17, 24, 39, 0.06);
+  --shadow-lg: 0 12px 32px rgba(17, 24, 39, 0.12), 0 4px 8px rgba(17, 24, 39, 0.08);
+  --shadow-focus: 0 0 0 3px var(--color-brand-soft);
+
+  /* === Motion === */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Legacy deck defaults preserved for Phase 0 template parity */
 .lesson-deck {
   --font-body: Georgia, "Times New Roman", serif;
   --font-ui: "Segoe UI", "Helvetica Neue", system-ui, sans-serif;
@@ -17,6 +103,31 @@
 
 /* Light — Duolingo / EnglishDom inspired */
 .lesson-deck[data-theme="light-modern"] {
+  /* New semantic design tokens */
+  --color-brand: #2E86FF;
+  --color-brand-soft: #E8F0FF;
+  --color-brand-strong: #1A6BDD;
+  --color-success: #10B981;
+  --color-success-soft: #D1FAE5;
+  --color-error: #EF4444;
+  --color-error-soft: #FEE2E2;
+  --color-warning: #F59E0B;
+  --color-warning-soft: #FEF3C7;
+  --color-info: #3B82F6;
+  --color-info-soft: #DBEAFE;
+  --color-bg: #FAFBFD;
+  --color-surface: #FFFFFF;
+  --color-surface-elevated: #FFFFFF;
+  --color-border: #E4E7EC;
+  --color-border-strong: #D1D5DB;
+  --color-text: #111827;
+  --color-text-secondary: #6B7280;
+  --color-text-muted: #9CA3AF;
+  --color-text-inverse: #FFFFFF;
+  --color-highlight: #FEF08A;
+  --color-highlight-text: #713F12;
+
+  /* Legacy light-modern tokens preserved for existing slide templates */
   --bg: #f7f9fc;
   --card: #ffffff;
   --text: #1a2b3c;

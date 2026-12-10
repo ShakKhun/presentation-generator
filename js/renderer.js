@@ -156,7 +156,8 @@ function escapeScriptForHtml(code) {
  * @param {string} assets.resetCss
  * @param {string} assets.revealCss
  * @param {string} assets.revealJs
- * @param {string} assets.lessonCss - base + themes + slides
+ * @param {string} assets.lessonCss - base + themes + components + slides
+ * @param {string} [assets.ttsJs] - reusable SpeechSynthesis TTS manager
  * @param {string} assets.runtimeJs - shared deckRuntime.js script
  */
 export function generatePresentationHTML(lessonData, assets) {
@@ -404,7 +405,7 @@ ${deckHtml}
 ${escapeScriptForHtml(assets.revealJs)}
   <\/script>
   <script>
-${escapeScriptForHtml(assets.runtimeJs)}
+${assets.ttsJs ? escapeScriptForHtml(assets.ttsJs) + "\n" : ""}${escapeScriptForHtml(assets.runtimeJs)}
 var LESSON = ${lessonJson};
 if (document.readyState === "loading") {
   document.addEventListener("DOMContentLoaded", function () { LessonDeckRuntime.bootLesson(LESSON); });

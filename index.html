@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="vendor/reveal/reveal.css" />
   <link rel="stylesheet" href="css/base.css" />
   <link rel="stylesheet" href="css/themes.css" />
+  <link rel="stylesheet" href="css/components.css" />
   <link rel="stylesheet" href="css/slides.css" />
   <link rel="stylesheet" href="css/studio.css" />
 </head>
@@ -30,10 +31,10 @@
       <div id="monaco-editor" role="textbox" aria-label="Lesson JSON"></div>
       <div id="monaco-hidden-slides" role="textbox" aria-label="Hidden slides JSON" class="hidden"></div>
       <div class="panel-toolbar">
-        <label for="theme-select">Theme</label>
-        <select id="theme-select" aria-label="Presentation theme">
+        <label for="theme-select" hidden>Theme</label>
+        <select id="theme-select" aria-label="Presentation theme" hidden disabled>
           <option value="">From JSON</option>
-          <option value="light-modern">Light Modern</option>
+          <option value="light-modern" selected>Light Modern</option>
           <option value="dark-academy">Dark Academy</option>
           <option value="pink-girly">Pink Girly</option>
         </select>
@@ -58,6 +59,7 @@
   </main>
 
   <script src="vendor/monaco/min/vs/loader.js"></script>
+  <script src="js/tts.js"></script>
   <script src="js/deckRuntime.js"></script>
   <script type="module" src="js/app.js"></script>
 </body>

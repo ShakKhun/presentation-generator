@@ -3,7 +3,7 @@
  */
 
 import Reveal from "../vendor/reveal/reveal.esm.js";
-import { parseLessonJson } from "./utils.js";
+import { parseLessonJson, DEFAULT_THEME } from "./utils.js";
 import {
   renderDeckMarkup,
   bindDeckInteractions,
@@ -30,7 +30,7 @@ function setStatus(message, isOk = false) {
 }
 
 function getThemeOverride() {
-  return themeSelect.value || null;
+  return DEFAULT_THEME;
 }
 
 function destroyPreviewReveal() {
@@ -419,9 +419,10 @@ async function bootstrap() {
     document.getElementById("btn-download").addEventListener("click", runDownload);
     document.getElementById("btn-format").addEventListener("click", formatCurrentTab);
     document.getElementById("btn-copy-prompt").addEventListener("click", copyPrompt);
-    themeSelect.addEventListener("change", () => {
-      if (previewDeckRoot) runPreview();
-    });
+    if (themeSelect) {
+      themeSelect.value = DEFAULT_THEME;
+      themeSelect.disabled = true;
+    }
 
     preloadExportAssets()
       .then(() => {

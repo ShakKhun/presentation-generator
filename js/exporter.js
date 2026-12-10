@@ -36,7 +36,9 @@ export async function preloadExportAssets() {
     revealJs,
     baseCss,
     themesCss,
+    componentsCss,
     slidesCss,
+    ttsJs,
     runtimeJs,
   ] = await Promise.all([
     fetchText("vendor/reveal/reset.css"),
@@ -44,7 +46,9 @@ export async function preloadExportAssets() {
     fetchText("vendor/reveal/reveal.js"),
     fetchText("css/base.css"),
     fetchText("css/themes.css"),
+    fetchText("css/components.css"),
     fetchText("css/slides.css"),
+    fetchText("js/tts.js"),
     fetchText("js/deckRuntime.js"),
   ]);
 
@@ -52,7 +56,8 @@ export async function preloadExportAssets() {
     resetCss,
     revealCss,
     revealJs,
-    lessonCss: `${baseCss}\n${themesCss}\n${slidesCss}`,
+    lessonCss: `${baseCss}\n${themesCss}\n${componentsCss}\n${slidesCss}`,
+    ttsJs,
     runtimeJs,
   };
 

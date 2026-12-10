@@ -1,0 +1,222 @@
+/**
+ * Shared component primitives — Badge, Card, Button, Icon Button, Blank, Progress.
+ * Consumes design tokens from css/themes.css.
+ */
+
+/* === Badge / Pill === */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: var(--radius-pill);
+  background: var(--color-border);
+  color: var(--color-text-secondary);
+  font: 700 var(--text-xs)/1.2 var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.badge--info {
+  background: var(--color-info-soft);
+  color: var(--color-info);
+}
+
+.badge--success {
+  background: var(--color-success-soft);
+  color: var(--color-success);
+}
+
+.badge--warning {
+  background: var(--color-warning-soft);
+  color: var(--color-warning);
+}
+
+.badge--error {
+  background: var(--color-error-soft);
+  color: var(--color-error);
+}
+
+/* === Card === */
+.card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+}
+
+.card--elevated {
+  background: var(--color-surface-elevated);
+  box-shadow: var(--shadow-lg);
+}
+
+.card--soft {
+  background: var(--color-brand-soft);
+  border-color: var(--color-brand);
+}
+
+.card--success {
+  background: var(--color-success-soft);
+  border-color: var(--color-success);
+}
+
+.card--error {
+  background: var(--color-error-soft);
+  border-color: var(--color-error);
+}
+
+/* === Button === */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 20px;
+  border-radius: var(--radius-pill);
+  font: 700 var(--text-sm)/1.2 var(--font-display);
+  border: none;
+  cursor: pointer;
+  transition: transform 0.1s, filter 0.15s, box-shadow 0.15s, background 0.15s;
+}
+
+.btn:focus-visible {
+  outline: none;
+  box-shadow: var(--shadow-focus);
+}
+
+.btn:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.btn--primary {
+  background: var(--color-brand);
+  color: var(--color-text-inverse);
+}
+
+.btn--primary:hover:not(:disabled) {
+  background: var(--color-brand-strong);
+}
+
+.btn--secondary {
+  background: var(--color-surface);
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+}
+
+.btn--secondary:hover:not(:disabled) {
+  background: var(--color-border);
+}
+
+.btn--ghost {
+  background: transparent;
+  color: var(--color-brand);
+}
+
+.btn--ghost:hover:not(:disabled) {
+  background: var(--color-brand-soft);
+}
+
+.btn--success {
+  background: var(--color-success);
+  color: var(--color-text-inverse);
+}
+
+.btn--success:hover:not(:disabled) {
+  filter: brightness(1.05);
+}
+
+.btn--danger {
+  background: var(--color-error);
+  color: var(--color-text-inverse);
+}
+
+.btn--danger:hover:not(:disabled) {
+  filter: brightness(1.05);
+}
+
+/* === Icon Button (circle) === */
+.icon-btn {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  border: none;
+  background: transparent;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, box-shadow 0.15s;
+}
+
+.icon-btn:hover:not(:disabled) {
+  background: var(--color-border);
+  color: var(--color-text);
+}
+
+.icon-btn:focus-visible {
+  outline: none;
+  box-shadow: var(--shadow-focus);
+}
+
+.icon-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* === Input / Blank === */
+.blank {
+  display: inline-block;
+  min-width: 48px;
+  border-bottom: 2px dashed var(--color-brand);
+  color: var(--color-text-muted);
+  font-weight: 600;
+  text-align: center;
+  padding: 0 4px;
+}
+
+.blank--filled {
+  border-bottom-style: solid;
+  border-color: var(--color-success);
+  color: var(--color-success);
+}
+
+/* === Progress Dots === */
+.progress-dots {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.progress-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-border);
+  transition: width 0.2s ease, background 0.2s ease;
+}
+
+.progress-dot--active {
+  width: 24px;
+  border-radius: var(--radius-pill);
+  background: var(--color-brand);
+}
+
+.progress-dot--complete {
+  background: var(--color-success);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn,
+  .icon-btn,
+  .progress-dot {
+    transition: none;
+  }
+}
