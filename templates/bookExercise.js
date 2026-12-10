@@ -18,7 +18,6 @@ import { escapeHtml } from "../js/utils.js";
 import {
   renderBlankPrompt,
   renderBlankAnswer,
-  toggleBookAnswers,
 } from "./fillBlank.js";
 
 const MAX_BOOK_ITEMS = 10;

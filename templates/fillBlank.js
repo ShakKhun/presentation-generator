@@ -3,24 +3,6 @@
  */
 
 import { escapeHtml } from "../js/utils.js";
-import { playSuccessSound } from "../js/quizInteractions.js";
-
-export function toggleBookAnswers(rootEl) {
-  const panel = rootEl.querySelector(".book-answers");
-  const btn = rootEl.querySelector(".book-toggle-btn");
-  if (!panel) return;
-
-  const isHidden = panel.hidden;
-  panel.hidden = !isHidden;
-
-  if (btn) {
-    btn.textContent = isHidden ? "Hide answers" : "Show answers";
-    btn.setAttribute("aria-expanded", String(isHidden));
-    if (isHidden) {
-      try { playSuccessSound(); } catch (_) {}
-    }
-  }
-}
 
 export function renderBlankPrompt(text) {
   const parts = String(text).split(/_{3,}/);

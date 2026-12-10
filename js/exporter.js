@@ -2,7 +2,7 @@
  * Export system — loads local vendor assets and produces offline presentation.html.
  */
 
-import { generatePresentationHTML, buildStandaloneRuntimeScript } from "./renderer.js";
+import { generatePresentationHTML } from "./renderer.js";
 import { getLessonTitle } from "./lessonMeta.js";
 
 let assetCache = null;
@@ -37,6 +37,7 @@ export async function preloadExportAssets() {
     baseCss,
     themesCss,
     slidesCss,
+    runtimeJs,
   ] = await Promise.all([
     fetchText("vendor/reveal/reset.css"),
     fetchText("vendor/reveal/reveal.css"),
@@ -44,6 +45,7 @@ export async function preloadExportAssets() {
     fetchText("css/base.css"),
     fetchText("css/themes.css"),
     fetchText("css/slides.css"),
+    fetchText("js/deckRuntime.js"),
   ]);
 
   assetCache = {
@@ -51,7 +53,7 @@ export async function preloadExportAssets() {
     revealCss,
     revealJs,
     lessonCss: `${baseCss}\n${themesCss}\n${slidesCss}`,
-    runtimeJs: buildStandaloneRuntimeScript(),
+    runtimeJs,
   };
 
   return assetCache;

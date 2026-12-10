@@ -1,151 +1,40 @@
 /**
- * Shared rendering pipeline for preview and export.
+ * Shared slide-rendering pipeline for preview and offline export.
  *
- * generatePresentationHTML(lessonData, assets) is the single source of truth
- * used by both the live preview host and the offline presentation.html export.
+ * renderDeckMarkup(lesson, themeOverride) is the single source of truth for
+ * deck HTML used by both the live preview host and pre-rendered offline export.
  */
 
 import { slideRegistry, renderUnknownSlide } from "./registry.js";
-import {
-  resolveTheme,
-  escapeHtml,
-  applyTheme,
-  WORD_BANK_SIZE,
-  DEFAULT_THEME,
-  THEMES,
-} from "./utils.js";
-import { renderTitleSlide } from "../templates/title.js";
-import {
-  renderWordBankSlide,
-  renderVocabCard,
-} from "../templates/wordBank.js";
-import { renderReadingSlide, renderReadingBlock } from "../templates/reading.js";
-import {
-  renderGrammarSlide,
-  renderGrammarExample,
-} from "../templates/grammar.js";
-import { applyHighlights, escapeRegExp } from "./utils.js";
+import { resolveTheme, escapeHtml } from "./utils.js";
 import { getLessonTitle } from "./lessonMeta.js";
-import {
-  renderGapFillSlide,
-  renderGapFillItem,
-  normalizeGapAnswers,
-  buildFilledSentence,
-  renderGapPrompt,
-} from "../templates/gapFill.js";
-import {
-  renderMultipleChoiceSlide,
-  renderMcQuestion,
-} from "../templates/multipleChoice.js";
-import {
-  renderErrorCorrectionSlide,
-  renderErrorCorrectionItem,
-} from "../templates/errorCorrection.js";
-import {
-  renderGuidedSpeakingSlide,
-  renderSpeakingPrompt,
-} from "../templates/guidedSpeaking.js";
-import {
-  renderListSlide,
-  renderListItem,
-  normalizeListItem,
-  getListMarker,
-  resolveListStyle,
-} from "../templates/listSlide.js";
-import { renderBookExerciseSlide } from "../templates/bookExercise.js";
-import { renderGrammarFormSlide } from "../templates/grammarForm.js";
-import {
-  bindQuizInteractions,
-  showQuizFeedback,
-  selectMcOption,
-  checkMcItem,
-  handleQuizCheck,
-  revealOralAnswer,
-  playSuccessSound,
-  playErrorSound,
-} from "./quizInteractions.js";
-import {
-  toggleBookAnswers,
-  renderBlankPrompt,
-  renderBlankAnswer,
-  renderBlankItem,
-  renderFillBlankSlide,
-} from "../templates/fillBlank.js";
 
-export const REVEAL_OPTIONS = {
-  hash: true,
-  controls: false,
-  progress: false,
-  center: true,
-  disableLayout: true,
-  touch: true,
-  keyboard: true,
-  transition: "slide",
-  transitionSpeed: "default",
-  backgroundTransition: "fade",
-  width: 1280,
-  height: 720,
-  margin: 0.08,
-  minScale: 0.2,
-  maxScale: 2.0,
-};
+function getRuntime() {
+  const runtime = globalThis.LessonDeckRuntime;
+  if (!runtime) {
+    throw new Error("LessonDeckRuntime is not loaded. Ensure js/deckRuntime.js is included.");
+  }
+  return runtime;
+}
+
+export const REVEAL_OPTIONS = globalThis.LessonDeckRuntime?.REVEAL_OPTIONS;
 
 export const PREVIEW_REVEAL_OPTIONS = {
-  ...REVEAL_OPTIONS,
+  ...(REVEAL_OPTIONS || {}),
   embedded: true,
   keyboardCondition: "focused",
 };
 
 export function updateDeckProgress(rootEl, revealInstance) {
-  const progressEl = rootEl.querySelector(".deck-progress");
-  if (!progressEl) return;
-
-  const textEl = progressEl.querySelector(".deck-progress-text");
-  const dotsEl = progressEl.querySelector(".deck-progress-dots");
-  let total = rootEl.querySelectorAll(".slides > section").length;
-  let current = 1;
-  let verticalIndex = 0;
-  let verticalTotal = 0;
-
-  try {
-    if (typeof revealInstance?.getHorizontalSlides === "function") {
-      total = revealInstance.getHorizontalSlides().length;
-    }
-    if (typeof revealInstance?.getIndices === "function") {
-      const indices = revealInstance.getIndices();
-      current = (indices.h || 0) + 1;
-      verticalIndex = indices.v || 0;
-
-      const stack = rootEl.querySelectorAll(".slides > section")[indices.h || 0];
-      verticalTotal = stack ? stack.querySelectorAll(":scope > section").length : 0;
-    }
-  } catch {
-    /* Reveal may not have finished its first layout yet. */
-  }
-
-  const safeTotal = Math.max(total, 1);
-  const safeCurrent = Math.min(Math.max(current, 1), safeTotal);
-  const isHiddenSlide = verticalIndex > 0;
-
-  if (textEl) {
-    textEl.textContent = isHiddenSlide
-      ? `Extra ${verticalIndex} of ${Math.max(verticalTotal - 1, 1)}`
-      : `Slide ${safeCurrent} of ${safeTotal}`;
-  }
-  if (dotsEl) {
-    dotsEl.innerHTML = Array.from({ length: safeTotal }, (_, i) => {
-      const slideNumber = i + 1;
-      const isActive = slideNumber === safeCurrent;
-      return `<span class="deck-progress-dot${isActive ? " is-active" : ""}" aria-label="Slide ${slideNumber}${isActive ? ", current" : ""}"></span>`;
-    }).join("");
-  }
-  progressEl.setAttribute("aria-label", `Presentation progress: slide ${safeCurrent} of ${safeTotal}`);
+  return getRuntime().updateDeckProgress(rootEl, revealInstance);
 }
 
 export function bindDeckProgress(rootEl, revealInstance) {
-  updateDeckProgress(rootEl, revealInstance);
-  revealInstance.on("ready", () => updateDeckProgress(rootEl, revealInstance));
-  revealInstance.on("slidechanged", () => updateDeckProgress(rootEl, revealInstance));
+  return getRuntime().bindDeckProgress(rootEl, revealInstance);
+}
+
+export function bindDeckInteractions(rootEl) {
+  return getRuntime().bindDeckInteractions(rootEl);
 }
 
 export function renderSlide(slide, index) {
@@ -183,7 +72,7 @@ const MOBILE_STATIC_ANSWER_TYPES = new Set([
 ]);
 
 function addClassToSection(html, className) {
-  return String(html).replace("<section class=\"", `<section class="${className} `);
+  return String(html).replace('<section class="', `<section class="${className} `);
 }
 
 function renderMobileStaticAnswerSlide(slide) {
@@ -194,16 +83,10 @@ function renderMobileStaticAnswerSlide(slide) {
     title: `${slide.title || "Answers"} · Answers`,
   };
 
-  let html = "";
-  if (slide.type === "gap-fill") {
-    html = renderGapFillSlide(answerSlide, null, true);
-  } else if (slide.type === "multiple-choice") {
-    html = renderMultipleChoiceSlide(answerSlide, null, true);
-  } else if (slide.type === "error-correction") {
-    html = renderErrorCorrectionSlide(answerSlide, null, true);
-  }
+  const render = slideRegistry[slide.type];
+  if (!render) return "";
 
-  return addClassToSection(html, "mobile-answer-slide");
+  return addClassToSection(render(answerSlide, null, true), "mobile-answer-slide");
 }
 
 function renderMobileStaticSlideGroup(slide, index) {
@@ -238,7 +121,7 @@ export function renderProgressDots(total) {
 }
 
 /**
- * Deck markup only (used inside preview host).
+ * Deck markup shared by live preview and pre-rendered offline export.
  */
 export function renderDeckMarkup(lesson, themeOverride) {
   const theme = resolveTheme(lesson, themeOverride);
@@ -260,261 +143,13 @@ export function renderDeckMarkup(lesson, themeOverride) {
   );
 }
 
-/**
- * Flip cards via event delegation (no inline handlers).
- */
-export function bindDeckInteractions(rootEl) {
-  rootEl.addEventListener("click", (e) => {
-    const card = e.target.closest(".vocab-card:not(.empty)");
-    if (!card || !rootEl.contains(card)) return;
-    e.stopPropagation();
-    const flipped = card.classList.toggle("is-flipped");
-    card.setAttribute("aria-pressed", flipped ? "true" : "false");
-  });
-
-  bindQuizInteractions(rootEl);
-
-  rootEl.addEventListener("click", (e) => {
-    const bookBtn = e.target.closest(".book-toggle-btn");
-    if (bookBtn && rootEl.contains(bookBtn)) {
-      e.stopPropagation();
-      toggleBookAnswers(rootEl);
-    }
-  });
-}
-
 /** Prevent inline script from breaking out of <script> tags in exported HTML. */
 function escapeScriptForHtml(code) {
   return String(code).replace(/<\/script/gi, "<\\/script");
 }
 
-/** Strip ES module syntax so functions can run inside a plain <script> tag. */
-function inlineFunction(fn) {
-  return fn.toString().replace(/^export\s+/, "");
-}
-
 /**
- * Developer JSON viewer overlay: <https://github.com/jsxparser/json-viewer-interactive>
- *
- * Shows TWO panels:
- *   - "Main Slides"    ← the primary slides array
- *   - "Hidden Slides"  ← optional hidden/bonus slides
- */
-function showJsonViewer() {
-  var overlay = document.getElementById("json-viewer-overlay");
-  if (!overlay) {
-    overlay = document.createElement("div");
-    overlay.id = "json-viewer-overlay";
-    overlay.className = "json-viewer-overlay";
-    overlay.setAttribute("role", "dialog");
-    overlay.setAttribute("aria-label", "Lesson JSON Viewer");
-  }
-  var mainText = typeof LESSON._mainSlides === "string"
-    ? LESSON._mainSlides
-    : JSON.stringify(LESSON, null, 2);
-  var hiddenText = typeof LESSON._hiddenSlides === "string"
-    ? LESSON._hiddenSlides || "[]"
-    : "[]";
-
-  overlay.innerHTML = '<div class="json-viewer-panel">' +
-    '<div class="json-viewer-header">' +
-      '<span>Lesson JSON (Developer View)</span>' +
-      '<div style="display:flex;gap:0.5rem;">' +
-        '<button class="json-viewer-copy" aria-label="Copy main JSON">Copy</button>' +
-        '<button class="json-viewer-copy json-viewer-copy--hidden" aria-label="Copy hidden JSON">Copy Hidden</button>' +
-        '<button class="json-viewer-close" aria-label="Close">&times;</button>' +
-      '</div>' +
-    '</div>' +
-    '<div class="json-viewer-panels">' +
-      '<div class="json-viewer-panel-col">' +
-        '<div class="json-viewer-panel-title">Main Slides</div>' +
-        '<pre class="json-viewer-body json-viewer-body--main">' + escapeHtml(mainText) + '</pre>' +
-      '</div>' +
-      '<div class="json-viewer-panel-col">' +
-        '<div class="json-viewer-panel-title">Hidden Slides</div>' +
-        '<pre class="json-viewer-body json-viewer-body--hidden">' + escapeHtml(hiddenText) + '</pre>' +
-      '</div>' +
-    '</div>' +
-  '</div>';
-  document.body.appendChild(overlay);
-  overlay.querySelector(".json-viewer-close").addEventListener("click", hideJsonViewer);
-  var copyBtn = overlay.querySelector(".json-viewer-copy:not(.json-viewer-copy--hidden)");
-  var copyHiddenBtn = overlay.querySelector(".json-viewer-copy--hidden");
-  copyBtn.addEventListener("click", function(e) {
-    e.stopPropagation();
-    var text = mainText;
-    navigator.clipboard.writeText(text).then(function() {
-      copyBtn.textContent = "Copied!";
-      setTimeout(function() { copyBtn.textContent = "Copy"; }, 1500);
-    }).catch(function() {
-      copyBtn.textContent = "Failed";
-      setTimeout(function() { copyBtn.textContent = "Copy"; }, 1500);
-    });
-  });
-  copyHiddenBtn.addEventListener("click", function(e) {
-    e.stopPropagation();
-    var text = hiddenText;
-    navigator.clipboard.writeText(text).then(function() {
-      copyHiddenBtn.textContent = "Copied!";
-      setTimeout(function() { copyHiddenBtn.textContent = "Copy Hidden"; }, 1500);
-    }).catch(function() {
-      copyHiddenBtn.textContent = "Failed";
-      setTimeout(function() { copyHiddenBtn.textContent = "Copy Hidden"; }, 1500);
-    });
-  });
-  overlay.addEventListener("click", function(e) {
-    if (e.target === overlay) hideJsonViewer();
-  });
-  overlay.hidden = false;
-  overlay.querySelector(".json-viewer-close").focus();
-}
-
-function hideJsonViewer() {
-  var overlay = document.getElementById("json-viewer-overlay");
-  if (overlay) overlay.hidden = true;
-}
-
-/**
- * Builds the standalone runtime script inlined into presentation.html.
- * Kept in sync with module implementations (registry + templates + utils).
- */
-export function buildStandaloneRuntimeScript() {
-  const fns = [
-    `var WORD_BANK_SIZE = ${WORD_BANK_SIZE};`,
-    "var MAX_GAP_ITEMS = 4;",
-    "var MAX_MC_QUESTIONS = 4;",
-    "var MAX_ERROR_ITEMS = 4;",
-    "var MAX_SPEAKING_PROMPTS = 6;",
-    "var MAX_LIST_ITEMS = 12;",
-    "var MAX_BOOK_ITEMS = 10;",
-    "var MAX_GRAMMAR_ITEMS = 8;",
-    "var LIST_LETTERS = \"abcdefghijklmnopqrstuvwxyz\";",
-    `var DEFAULT_THEME = ${JSON.stringify(DEFAULT_THEME)};`,
-    `var THEMES = ${JSON.stringify(THEMES)};`,
-    inlineFunction(escapeHtml),
-    inlineFunction(escapeRegExp),
-    inlineFunction(resolveTheme),
-    inlineFunction(applyTheme),
-    inlineFunction(renderTitleSlide),
-    inlineFunction(renderVocabCard),
-    inlineFunction(renderWordBankSlide),
-    inlineFunction(applyHighlights),
-    inlineFunction(renderReadingBlock),
-    inlineFunction(renderReadingSlide),
-    inlineFunction(renderGrammarExample),
-    inlineFunction(renderGrammarSlide),
-    inlineFunction(normalizeGapAnswers),
-    inlineFunction(buildFilledSentence),
-    inlineFunction(renderGapPrompt),
-    inlineFunction(renderGapFillItem),
-    inlineFunction(renderGapFillSlide),
-    inlineFunction(renderMcQuestion),
-    inlineFunction(renderMultipleChoiceSlide),
-    inlineFunction(renderErrorCorrectionItem),
-    inlineFunction(renderErrorCorrectionSlide),
-    inlineFunction(renderSpeakingPrompt),
-    inlineFunction(renderGuidedSpeakingSlide),
-    inlineFunction(normalizeListItem),
-    inlineFunction(getListMarker),
-    inlineFunction(resolveListStyle),
-    inlineFunction(renderListItem),
-    inlineFunction(renderListSlide),
-    inlineFunction(renderUnknownSlide),
-    inlineFunction(getLessonTitle),
-    inlineFunction(showJsonViewer),
-    inlineFunction(hideJsonViewer),
-    inlineFunction(showQuizFeedback),
-    inlineFunction(selectMcOption),
-    inlineFunction(checkMcItem),
-    inlineFunction(handleQuizCheck),
-    inlineFunction(revealOralAnswer),
-    inlineFunction(playSuccessSound),
-    inlineFunction(playErrorSound),
-    inlineFunction(bindQuizInteractions),
-    inlineFunction(toggleBookAnswers),
-    inlineFunction(renderBlankPrompt),
-    inlineFunction(renderBlankAnswer),
-    inlineFunction(renderBlankItem),
-    inlineFunction(renderFillBlankSlide),
-    inlineFunction(renderBookExerciseSlide),
-    inlineFunction(renderGrammarFormSlide),
-    `var slideRegistry = {
-  title: renderTitleSlide,
-  "word-bank": renderWordBankSlide,
-  reading: renderReadingSlide,
-  grammar: renderGrammarSlide,
-  "gap-fill": renderGapFillSlide,
-  "multiple-choice": renderMultipleChoiceSlide,
-  "error-correction": renderErrorCorrectionSlide,
-  "guided-speaking": renderGuidedSpeakingSlide,
-  list: renderListSlide,
-  "book-exercise": renderBookExerciseSlide,
-  "grammar-form": renderGrammarFormSlide
-};`,
-    inlineFunction(renderSlide),
-    inlineFunction(getHiddenSlides),
-    inlineFunction(renderSlideStack),
-    inlineFunction(renderSlides),
-    inlineFunction(renderProgressDots),
-    inlineFunction(updateDeckProgress),
-    inlineFunction(bindDeckProgress),
-    inlineFunction(renderDeckMarkup),
-    `var REVEAL_OPTIONS = ${JSON.stringify(REVEAL_OPTIONS)};`,
-    `function bindDeckInteractions(rootEl) {
-  rootEl.addEventListener("click", function (e) {
-    var card = e.target.closest(".vocab-card:not(.empty)");
-    if (!card || !rootEl.contains(card)) return;
-    e.stopPropagation();
-    var flipped = card.classList.toggle("is-flipped");
-    card.setAttribute("aria-pressed", flipped ? "true" : "false");
-  });
-  bindQuizInteractions(rootEl);
-  rootEl.addEventListener("click", function (e) {
-    const bookBtn = e.target.closest(".book-toggle-btn");
-    if (bookBtn && rootEl.contains(bookBtn)) {
-      e.stopPropagation();
-      toggleBookAnswers(rootEl);
-      return;
-    }
-  });
-}`,
-    `function bootLesson(lesson) {
-  var root = document.getElementById("lesson-root");
-  try {
-    document.documentElement.classList.add("presentation-enhanced");
-    document.body.classList.add("presentation-enhanced");
-    root.classList.add("is-enhanced");
-    root.innerHTML = renderDeckMarkup(lesson);
-    var deck = root.querySelector(".lesson-deck");
-    bindDeckInteractions(deck);
-    var revealEl = deck.querySelector(".reveal");
-    var instance = new Reveal(revealEl, REVEAL_OPTIONS);
-    bindDeckProgress(deck, instance);
-    instance.initialize();
-    document.addEventListener("keydown", function(e) {
-      if (e.key === "ArrowUp") {
-        try {
-          var indices = instance.getIndices();
-          if (indices.h === 0 && indices.v === 0) {
-            e.preventDefault();
-            var overlay = document.getElementById("json-viewer-overlay");
-            if (overlay && !overlay.hidden) hideJsonViewer(); else showJsonViewer();
-          }
-        } catch (_) {}
-      }
-      if (e.key === "Escape") hideJsonViewer();
-    });
-  } catch (err) {
-    root.innerHTML = "<pre style=\\"padding:2rem;color:#b91c1c;\\">" + err.message + "</pre>";
-    console.error(err);
-  }
-}`,
-  ];
-  return fns.join("\n\n");
-}
-
-/**
- * Full offline HTML document — preview export and download use this.
+ * Full offline HTML document — pre-renders deck HTML via renderDeckMarkup().
  *
  * @param {object} lessonData - Parsed lesson JSON
  * @param {object} assets - Inlined vendor + app assets
@@ -522,13 +157,14 @@ export function buildStandaloneRuntimeScript() {
  * @param {string} assets.revealCss
  * @param {string} assets.revealJs
  * @param {string} assets.lessonCss - base + themes + slides
- * @param {string} assets.runtimeJs - standalone boot script
+ * @param {string} assets.runtimeJs - shared deckRuntime.js script
  */
 export function generatePresentationHTML(lessonData, assets) {
   const title = getLessonTitle(lessonData);
   const lessonJson = JSON.stringify(lessonData).replace(/</g, "\\u003c");
   const staticTheme = resolveTheme(lessonData);
   const staticSlidesHtml = renderMobileStaticSlides(lessonData.slides);
+  const deckHtml = renderDeckMarkup(lessonData).replace(/<\/template/gi, "&lt;/template");
 
   return (
     `<!DOCTYPE html>
@@ -760,6 +396,9 @@ html.presentation-enhanced, body.presentation-enhanced { height: 100%; overflow:
     <div class="lesson-deck mobile-static-deck" data-theme="${escapeHtml(staticTheme)}" aria-label="Mobile presentation preview">
 ${staticSlidesHtml}
     </div>
+    <template id="lesson-deck-template">
+${deckHtml}
+    </template>
   </div>
   <script>
 ${escapeScriptForHtml(assets.revealJs)}
@@ -768,9 +407,9 @@ ${escapeScriptForHtml(assets.revealJs)}
 ${escapeScriptForHtml(assets.runtimeJs)}
 var LESSON = ${lessonJson};
 if (document.readyState === "loading") {
-  document.addEventListener("DOMContentLoaded", function () { bootLesson(LESSON); });
+  document.addEventListener("DOMContentLoaded", function () { LessonDeckRuntime.bootLesson(LESSON); });
 } else {
-  bootLesson(LESSON);
+  LessonDeckRuntime.bootLesson(LESSON);
 }
   <\/script>
 </body>
