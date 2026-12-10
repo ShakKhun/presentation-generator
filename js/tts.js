@@ -24,13 +24,14 @@
       this.utterance = null;
       this.isPlaying = false;
       this.lang = options.lang || "en-US";
-      this.rate = typeof options.rate === "number" ? options.rate : 0.95;
+      this.rate = typeof options.rate === "number" ? options.rate : 1.0;
       this.pitch = typeof options.pitch === "number" ? options.pitch : 1.0;
       this.volume = typeof options.volume === "number" ? options.volume : 1.0;
       this.enabled = options.enabled !== undefined ? Boolean(options.enabled) : true;
       this._initialized = false;
       this._initPromise = null;
       this._speakToken = 0;
+      this._voicesBound = false;
     }
 
     static isSupported() {
@@ -64,28 +65,87 @@
       }
     }
 
+    _normalizeLang(lang) {
+      return String(lang || "en-US")
+        .trim()
+        .replace(/_/g, "-")
+        .toLowerCase();
+    }
+
+    _scoreVoice(voice, targetLang) {
+      if (!voice || typeof voice.lang !== "string") return -1;
+
+      const vLang = this._normalizeLang(voice.lang);
+      const target = this._normalizeLang(targetLang);
+      const targetPrefix = target.split("-")[0];
+      const name = typeof voice.name === "string" ? voice.name.toLowerCase() : "";
+
+      let score = 0;
+
+      // Language match
+      if (vLang === target) {
+        score += 100;
+      } else if (vLang === targetPrefix || vLang.startsWith(targetPrefix + "-")) {
+        score += 60;
+      }
+
+      // Voice naturalness / quality tier (higher quality network/neural voices beat legacy OS SAPI5)
+      if (name.includes("natural") || name.includes("neural")) {
+        score += 200;
+        if (name.includes("aria") || name.includes("jenny") || name.includes("guy") || name.includes("sonia")) {
+          score += 10;
+        }
+      } else if (name.includes("premium") || name.includes("enhanced") || name.includes("siri")) {
+        score += 160;
+      } else if (name.includes("google")) {
+        score += 120;
+      } else {
+        score += 20;
+      }
+
+      // Prefer clearer local/default voices only as a tie-breaker within the same tier
+      if (voice.localService) score += 5;
+      if (voice.default) score += 2;
+
+      return score;
+    }
+
     selectPreferredVoice(voices, lang = this.lang) {
       if (!Array.isArray(voices) || voices.length === 0) return null;
 
-      const targetLang = String(lang || "en-US").toLowerCase();
-      const langPrefix = targetLang.split("-")[0];
-      const matchingVoices = voices.filter(
-        (v) => v && typeof v.lang === "string" && v.lang.toLowerCase().startsWith(langPrefix)
-      );
+      const targetLang = this._normalizeLang(lang);
+      const targetPrefix = targetLang.split("-")[0];
+      const matchingVoices = voices.filter((v) => {
+        if (!v || typeof v.lang !== "string") return false;
+        const vLang = this._normalizeLang(v.lang);
+        return vLang === targetPrefix || vLang.startsWith(targetPrefix + "-");
+      });
       const pool = matchingVoices.length > 0 ? matchingVoices : voices;
 
-      return (
-        pool.find(
-          (v) =>
-            typeof v.name === "string" &&
-            (v.name.includes("Neural") || v.name.includes("Natural"))
-        ) ||
-        pool.find((v) => v.localService && v.lang?.toLowerCase() === targetLang) ||
-        pool.find((v) => v.localService) ||
-        pool.find((v) => v.lang?.toLowerCase() === targetLang) ||
-        pool[0] ||
-        null
-      );
+      let bestVoice = null;
+      let bestScore = -Infinity;
+      for (const candidate of pool) {
+        const score = this._scoreVoice(candidate, targetLang);
+        if (score > bestScore) {
+          bestScore = score;
+          bestVoice = candidate;
+        }
+      }
+
+      return bestVoice;
+    }
+
+    _bindVoicesChanged(lang) {
+      if (this._voicesBound || !this.isSupported()) return;
+      const synth = global.speechSynthesis;
+      if (typeof synth.addEventListener !== "function") return;
+      this._voicesBound = true;
+      synth.addEventListener("voiceschanged", () => {
+        const updated = this.selectPreferredVoice(this.getVoices(), lang || this.lang);
+        if (updated) {
+          this.voice = updated;
+        }
+      });
     }
 
     /**
@@ -99,19 +159,18 @@
         return Promise.resolve(null);
       }
 
-      if (this._initialized && this.voice) {
+      const targetLang = options.lang || this.lang;
+      this._bindVoicesChanged(targetLang);
+
+      const immediateVoices = this.getVoices();
+      if (immediateVoices.length > 0) {
+        this.voice = this.selectPreferredVoice(immediateVoices, targetLang);
+        this._initialized = true;
         return Promise.resolve(this.voice);
       }
 
       if (this._initPromise) {
         return this._initPromise;
-      }
-
-      const immediateVoices = this.getVoices();
-      if (immediateVoices.length > 0) {
-        this.voice = this.selectPreferredVoice(immediateVoices, options.lang || this.lang);
-        this._initialized = true;
-        return Promise.resolve(this.voice);
       }
 
       const timeoutMs = typeof options.timeoutMs === "number" ? options.timeoutMs : 500;
@@ -129,7 +188,7 @@
             synth.removeEventListener("voiceschanged", onVoicesChanged);
           }
           const voices = this.getVoices();
-          this.voice = this.selectPreferredVoice(voices, options.lang || this.lang);
+          this.voice = this.selectPreferredVoice(voices, targetLang);
           this._initialized = true;
           this._initPromise = null;
           resolve(this.voice);
@@ -178,12 +237,11 @@
         try {
           const utterance = new global.SpeechSynthesisUtterance(cleanText);
           const lang = options.lang || this.lang;
+          const refreshedVoice = this.selectPreferredVoice(this.getVoices(), lang);
           const voice =
             options.voice !== undefined
               ? options.voice
-              : options.lang && options.lang !== this.lang
-                ? this.selectPreferredVoice(this.getVoices(), lang) || this.voice
-                : this.voice;
+              : refreshedVoice || this.voice;
 
           if (voice) utterance.voice = voice;
           utterance.lang = lang;

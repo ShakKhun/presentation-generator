@@ -43,59 +43,78 @@
 .slide-word-bank {
   display: flex !important;
   flex-direction: column;
-  padding: 1.5rem 2rem !important;
+  gap: clamp(8px, 1.3vw, var(--space-4));
+  padding: clamp(10px, 1.8vw, var(--space-5)) clamp(14px, 2.5vw, var(--space-8)) !important;
+  background: var(--color-bg);
 }
 
-.slide-word-bank h2 {
-  margin: 0 0 1rem;
-  font-size: 1.25rem;
-  font-family: var(--font-ui);
-  font-weight: 600;
-  color: var(--text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
+.word-bank-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  width: 100%;
+  max-width: var(--container-wide);
+  margin: 0 auto;
+  flex-shrink: 0;
+}
+
+.word-bank-heading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.word-bank-title {
+  margin: 0;
+  font-size: clamp(1.15rem, 2.2vw, var(--text-2xl));
+  font-family: var(--font-display);
+  font-weight: 800;
+  color: var(--color-text);
+  line-height: var(--leading-tight);
+  letter-spacing: -0.01em;
 }
 
 .word-bank-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  grid-template-rows: repeat(2, 1fr);
-  gap: 1rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: clamp(8px, 1.3vw, var(--space-4));
   flex: 1;
   width: 100%;
-  max-width: 1100px;
+  max-width: var(--container-wide);
   margin: 0 auto;
   min-height: 0;
 }
 
 @media (max-width: 700px) {
   .word-bank-grid {
-    grid-template-columns: repeat(2, 1fr);
-    grid-template-rows: repeat(3, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(3, minmax(0, 1fr));
   }
 }
 
 /* ── Flip cards ── */
 .vocab-card {
-  perspective: 1000px;
-  min-height: 140px;
-  cursor: pointer;
-  border: none;
-  padding: 0;
-  background: transparent;
-  font: inherit;
-  text-align: left;
+  perspective: 1100px;
+  min-height: 0;
   width: 100%;
   height: 100%;
+  position: relative;
 }
 
 .vocab-card-inner {
   position: relative;
   width: 100%;
   height: 100%;
-  min-height: 140px;
+  min-height: 0;
   transition: transform 0.55s cubic-bezier(0.4, 0.2, 0.2, 1);
   transform-style: preserve-3d;
+}
+
+.vocab-card:not(.empty):not(.is-flipped):hover .vocab-card-inner {
+  transform: translateY(-2px);
 }
 
 .vocab-card.is-flipped .vocab-card-inner {
@@ -347,67 +366,386 @@
   position: absolute;
   inset: 0;
   backface-visibility: hidden;
-  border-radius: var(--radius-md);
-  padding: 1rem 1.1rem;
+  -webkit-backface-visibility: hidden;
+  border-radius: var(--radius-lg);
+  padding: clamp(10px, 1.4vh, 16px) clamp(12px, 1.5vw, 18px);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: clamp(5px, 0.8vh, 9px);
+  box-sizing: border-box;
+  overflow: hidden;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+}
+
+/* Front: clean surface with a soft brand glow behind the audio button */
+.vocab-card-face.front {
+  padding: 0;
+  background:
+    radial-gradient(circle at 100% 0%, var(--color-brand-soft) 0%, transparent 52%),
+    var(--color-surface);
+  border: 1.5px solid var(--color-border);
+  border-bottom-width: 3px;
+  box-shadow: var(--shadow-md);
+  visibility: visible;
+  pointer-events: auto;
+  transition: visibility 0s linear 0s, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+/* Back: "Anchored Hierarchy" — word anchor on top, meaning as focal point */
+.vocab-card-face.back {
+  transform: rotateY(180deg);
+  background: linear-gradient(165deg, var(--color-brand-soft) 0%, var(--color-surface) 58%);
+  border: 1.5px solid #BFDBFE;
+  border-bottom-width: 3px;
+  border-bottom-color: var(--color-brand);
+  box-shadow: var(--shadow-md);
+  visibility: hidden;
+  pointer-events: none;
+  transition: visibility 0s linear 0.27s, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.vocab-card.is-flipped .vocab-card-face.front {
+  visibility: hidden;
+  pointer-events: none;
+  transition: visibility 0s linear 0.27s, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.vocab-card.is-flipped .vocab-card-face.back {
+  visibility: visible;
+  pointer-events: auto;
+  transition: visibility 0s linear 0s, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.vocab-card:not(.empty):hover .vocab-card-face {
+  border-color: var(--color-brand);
+  box-shadow: var(--shadow-lg);
+}
+
+/* Whole card (both faces, incl. padding and back header) signals it is clickable */
+.vocab-card:not(.empty) .vocab-card-face {
+  cursor: pointer;
+}
+
+/* No-JS static fallback has no flip interaction */
+#lesson-root:not(.is-enhanced) .mobile-static-deck .vocab-card-face {
+  cursor: auto;
+}
+
+/* Back header: secondary English word (left) + audio (right), underlined as an anchor */
+.vocab-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  flex-shrink: 0;
+  min-height: 30px;
+  padding-bottom: clamp(5px, 0.8vh, 8px);
+  border-bottom: 1px solid #BFDBFE;
+}
+
+/* ── Audio button ──
+   Base = soft secondary style (back face).
+   Front face override below = larger, filled, primary style. */
+.vocab-audio-btn {
+  position: relative;
+  box-sizing: border-box;
+  width: clamp(30px, 2.6vw, 36px);
+  height: clamp(30px, 2.6vw, 36px);
+  flex-shrink: 0;
+  padding: 0;
+  border: 1.5px solid #BFDBFE;
+  border-bottom-width: 3px;
+  background: var(--color-surface);
+  color: var(--color-brand);
+  border-radius: 50%;
+  box-shadow: var(--shadow-sm);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform 0.12s ease, box-shadow 0.15s ease, background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+/* Invisible padding that enlarges the clickable/tappable area */
+.vocab-audio-btn::before {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+}
+
+.vocab-card-face.front .vocab-audio-btn {
+  position: absolute;
+  top: clamp(10px, 1.4vh, 14px);
+  right: clamp(10px, 1.4vw, 14px);
+  z-index: 2;
+  width: clamp(40px, 3.6vw, 48px);
+  height: clamp(40px, 3.6vw, 48px);
+  background: var(--color-brand);
+  color: var(--color-text-inverse, #fff);
+  border-color: var(--color-brand-strong, var(--color-brand));
+  box-shadow: var(--shadow-md), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+
+.vocab-audio-btn:hover:not(:disabled) {
+  background: var(--color-brand);
+  color: var(--color-text-inverse, #fff);
+  border-color: var(--color-brand-strong, var(--color-brand));
+  box-shadow: var(--shadow-md);
+  transform: scale(1.06);
+}
+
+.vocab-card-face.front .vocab-audio-btn:hover:not(:disabled) {
+  box-shadow: 0 0 0 4px var(--color-brand-soft), var(--shadow-md), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+  transform: scale(1.06);
+}
+
+.vocab-audio-btn:active:not(:disabled) {
+  transform: scale(0.94) translateY(1px);
+  box-shadow: var(--shadow-sm);
+}
+
+.vocab-card-face.front .vocab-audio-btn:active:not(:disabled) {
+  box-shadow: var(--shadow-sm);
+}
+
+.vocab-audio-btn:focus-visible {
+  outline: none;
+  box-shadow: var(--shadow-focus);
+}
+
+.vocab-audio-btn.is-speaking,
+.vocab-card-face.front .vocab-audio-btn.is-speaking {
+  background: var(--color-brand);
+  color: var(--color-text-inverse, #fff);
+  border-color: var(--color-brand-strong, var(--color-brand));
+  box-shadow: var(--shadow-focus);
+}
+
+.vocab-audio-btn .vocab-icon {
+  width: clamp(16px, 1.6vw, 18px);
+  height: clamp(16px, 1.6vw, 18px);
+  flex-shrink: 0;
+}
+
+.vocab-card-face.front .vocab-audio-btn .vocab-icon {
+  width: clamp(20px, 2.1vw, 24px);
+  height: clamp(20px, 2.1vw, 24px);
+}
+
+.vocab-flip-trigger {
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
   display: flex;
   flex-direction: column;
   justify-content: center;
-  background: var(--card);
-  border: 1px solid var(--border);
-  box-shadow: var(--shadow);
+  align-items: flex-start;
+  gap: clamp(4px, 0.7vh, 8px);
+  background: transparent;
+  border: none;
+  padding: 2px;
+  margin: 0;
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+  border-radius: var(--radius-sm);
+  overflow-y: auto;
+  scrollbar-width: none;
 }
 
-.vocab-card-face.back {
-  transform: rotateY(180deg);
-  background: var(--flip-back-bg);
+/* Right padding reserves room for the larger audio button */
+.vocab-flip-trigger--front {
+  height: 100%;
+  box-sizing: border-box;
+  padding: clamp(10px, 1.5vh, 16px) clamp(56px, 5.4vw, 68px) clamp(10px, 1.5vh, 16px) clamp(14px, 1.8vw, 20px);
+  border-radius: var(--radius-lg);
+}
+
+.vocab-flip-trigger:focus-visible {
+  outline: none;
+  box-shadow: var(--shadow-focus);
+}
+
+.vocab-flip-trigger--back {
+  justify-content: flex-start;
+  gap: clamp(7px, 1.1vh, 12px);
 }
 
 .vocab-card .word {
-  margin: 0 0 0.35rem;
-  font-size: 1.15rem;
-  font-weight: 700;
-  color: var(--accent);
-  font-family: var(--font-ui);
+  margin: 0;
+  font-size: clamp(1.05rem, 2.1vw, 1.55rem);
+  font-weight: 800;
+  line-height: var(--leading-tight);
+  letter-spacing: -0.01em;
+  color: var(--color-text);
+  font-family: var(--font-display);
+  overflow-wrap: anywhere;
 }
 
 .vocab-card .pronunciation {
   margin: 0;
-  font-size: 0.9rem;
-  color: var(--text-muted);
-  font-style: italic;
+  font-family: var(--font-mono);
+  font-size: clamp(0.74rem, 1.15vw, 0.92rem);
+  color: var(--color-text-secondary);
+  line-height: var(--leading-snug);
+  overflow-wrap: anywhere;
+}
+
+/* IPA sits in a soft pill so it reads as a companion to the word */
+.vocab-card-face.front .pronunciation {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--color-brand-soft);
+  color: var(--color-brand-strong);
+  font-weight: 600;
+}
+
+/* Secondary: the English word on the back */
+.vocab-card .word-back {
+  font-size: clamp(0.74rem, 1.1vw, 0.9rem);
+  font-weight: 700;
+  letter-spacing: 0;
+  color: var(--color-text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+/* Primary: the meaning / translation */
+.vocab-meaning {
+  display: block;
+  width: 100%;
+  margin-top: 2px;
 }
 
 .vocab-card .translation {
-  margin: 0 0 0.5rem;
-  font-size: 1rem;
-  font-weight: 600;
-  color: var(--text);
+  display: block;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.1rem, 1.95vw, 1.5rem);
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  color: var(--color-text);
+  overflow-wrap: anywhere;
 }
 
-.vocab-card .synonyms,
-.vocab-card .example {
-  margin: 0 0 0.35rem;
-  font-size: 0.8rem;
-  line-height: 1.35;
-  color: var(--text-muted);
-  font-family: var(--font-ui);
+/* Synonyms section: label with trailing hairline, then chips */
+.vocab-synonyms-group {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(4px, 0.6vh, 7px);
+  width: 100%;
+  margin-top: 0;
+}
+
+.vocab-section-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-display);
+  font-size: clamp(0.58rem, 0.8vw, 0.68rem);
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--color-text-secondary);
+}
+
+.vocab-section-label::after {
+  content: "";
+  flex: 1 1 auto;
+  height: 1px;
+  background: #BFDBFE;
+}
+
+.vocab-synonyms {
+  display: flex;
+  flex-wrap: wrap;
+  gap: clamp(4px, 0.55vw, 7px);
+}
+
+.vocab-synonym-chip {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: clamp(2px, 0.35vh, 4px) clamp(8px, 0.9vw, 12px);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  border: 1.5px solid #BFDBFE;
+  border-bottom-width: 2.5px;
+  color: var(--color-brand-strong);
+  font-family: var(--font-display);
+  font-size: clamp(0.66rem, 0.95vw, 0.8rem);
+  font-weight: 700;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+/* Example: its own raised "note" anchored to the bottom of the card */
+.vocab-example-box {
+  position: relative;
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: auto;
+  padding: clamp(7px, 0.9vh, 11px) clamp(10px, 1.1vw, 14px) clamp(7px, 0.9vh, 11px) clamp(12px, 1.3vw, 16px);
+  border-radius: 10px;
+  background: var(--color-surface);
+  border: 1px solid #BFDBFE;
+  border-left: 4px solid var(--color-brand);
+  box-shadow: var(--shadow-sm);
+}
+
+.vocab-example-box::before {
+  content: "Example";
+  display: block;
+  margin-bottom: 2px;
+  font-family: var(--font-display);
+  font-size: clamp(0.56rem, 0.78vw, 0.66rem);
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--color-text-secondary);
 }
 
 .vocab-card .example {
-  margin-top: 0.5rem;
-  padding-top: 0.5rem;
-  border-top: 1px solid var(--border);
+  display: block;
+  margin: 0;
+  font-size: clamp(0.72rem, 1.05vw, 0.9rem);
+  line-height: 1.4;
+  font-family: var(--font-body);
   font-style: italic;
-  color: var(--text);
+  color: var(--color-text);
+  overflow-wrap: anywhere;
 }
 
 .vocab-card.empty .vocab-card-face {
-  opacity: 0.35;
+  padding: var(--space-3);
+  background: rgba(255, 255, 255, 0.55);
+  border: 2px dashed var(--color-border-strong);
+  box-shadow: none;
   justify-content: center;
   align-items: center;
   text-align: center;
-  color: var(--text-muted);
-  font-size: 0.85rem;
+  color: var(--color-text-muted);
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+}
+
+/* Non-JS mobile static fallback cleanup */
+#lesson-root:not(.is-enhanced) .mobile-static-deck .vocab-card-face.back {
+  visibility: visible;
+  pointer-events: auto;
+}
+
+#lesson-root:not(.is-enhanced) .mobile-static-deck .vocab-audio-btn {
+  display: none;
 }
 
 .slide-unknown {
@@ -974,15 +1312,23 @@
     padding: 0.85rem !important;
   }
 
-  .slide-word-bank h2 {
-    margin-bottom: 0.65rem;
-    font-size: 0.92rem;
+  .slide-word-bank {
+    gap: var(--space-2);
+    padding: 0.85rem !important;
+  }
+
+  .word-bank-header {
+    gap: var(--space-2);
+  }
+
+  .word-bank-title {
+    font-size: clamp(1rem, 4.8vw, 1.35rem);
   }
 
   .word-bank-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-template-rows: repeat(3, minmax(0, 1fr));
-    gap: 0.55rem;
+    gap: var(--space-2);
   }
 
   .vocab-card,
@@ -991,28 +1337,105 @@
   }
 
   .vocab-card-face {
-    padding: 0.7rem;
-    border-radius: 12px;
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius-md);
+    gap: var(--space-1);
+  }
+
+  .vocab-card-face.front {
+    padding: 0;
+  }
+
+  .vocab-flip-trigger--front {
+    padding: var(--space-2) 54px var(--space-2) var(--space-3);
+  }
+
+  .vocab-card-top {
+    min-height: 26px;
+    padding-bottom: 4px;
+  }
+
+  .vocab-audio-btn {
+    width: 30px;
+    height: 30px;
+  }
+
+  .vocab-audio-btn .vocab-icon {
+    width: 16px;
+    height: 16px;
+  }
+
+  .vocab-card-face.front .vocab-audio-btn {
+    top: var(--space-2);
+    right: var(--space-2);
+    width: 40px;
+    height: 40px;
+  }
+
+  .vocab-card-face.front .vocab-audio-btn .vocab-icon {
+    width: 20px;
+    height: 20px;
   }
 
   .vocab-card .word {
-    font-size: clamp(0.9rem, 4.5vw, 1.05rem);
+    font-size: clamp(0.88rem, 4vw, 1.05rem);
     line-height: 1.15;
-    overflow-wrap: anywhere;
   }
 
-  .vocab-card .pronunciation,
-  .vocab-card .translation {
+  .vocab-card .word-back {
+    font-size: 0.68rem;
+  }
+
+  .vocab-card .pronunciation {
     font-size: 0.78rem;
     line-height: 1.25;
-    overflow-wrap: anywhere;
   }
 
-.vocab-card .synonyms,
-   .vocab-card .example {
+  .vocab-card-face.front .pronunciation {
+    padding: 1px 8px;
+  }
+
+  .vocab-card .translation {
+    font-size: clamp(0.95rem, 4.2vw, 1.1rem);
+    line-height: 1.2;
+  }
+
+  .vocab-meaning {
+    margin-top: 2px;
+  }
+
+  .vocab-synonyms-group {
+    margin-top: 0;
+    gap: var(--space-1);
+  }
+
+  .vocab-section-label {
+    font-size: 0.56rem;
+    gap: 4px;
+  }
+
+  .vocab-synonyms {
+    gap: 4px;
+  }
+
+  .vocab-synonym-chip {
+    font-size: 0.66rem;
+    padding: 1px 8px;
+  }
+
+  .vocab-example-box {
+    padding: 5px 8px 5px 10px;
+    margin-top: auto;
+    border-radius: 8px;
+  }
+
+  .vocab-example-box::before {
+    display: none;
+  }
+
+  .vocab-card .example {
     font-size: 0.68rem;
     line-height: 1.25;
-    overflow-wrap: anywhere;
   }
 
   .slide-reading-inner,
@@ -1195,7 +1618,62 @@
   }
 
   .vocab-card-face {
-    padding: 0.58rem;
+    padding: 0.5rem 0.55rem;
+  }
+
+  .vocab-card-face.front {
+    padding: 0;
+  }
+
+  .vocab-flip-trigger--front {
+    padding: 0.5rem 46px 0.5rem 0.55rem;
+  }
+
+  .vocab-audio-btn {
+    width: 28px;
+    height: 28px;
+  }
+
+  .vocab-card-face.front .vocab-audio-btn {
+    width: 36px;
+    height: 36px;
+  }
+
+  .vocab-card-face.front .vocab-audio-btn .vocab-icon {
+    width: 18px;
+    height: 18px;
+  }
+
+  .vocab-card .word-back {
+    font-size: 0.64rem;
+  }
+
+  .vocab-meaning {
+    margin-top: 2px;
+  }
+
+  .vocab-card .translation {
+    font-size: 0.95rem;
+  }
+
+  .vocab-synonyms-group {
+    margin-top: 0;
+    gap: var(--space-1);
+  }
+
+  .vocab-synonym-chip {
+    font-size: 0.62rem;
+    padding: 1px 7px;
+  }
+
+  .vocab-example-box {
+    padding: 4px 7px 4px 9px;
+    margin-top: auto;
+  }
+
+  .vocab-card .example {
+    font-size: 0.64rem;
+    line-height: 1.25;
   }
 
   .slide-reading-inner,
@@ -1457,6 +1935,57 @@
 
   .animate-pulse-soft {
     animation: pulse-soft 0.6s ease;
+  }
+
+  .reveal .slides section.slide-word-bank.present .vocab-card {
+    animation: scale-in 0.32s var(--ease-out) both;
+  }
+
+  .reveal .slides section.slide-word-bank.present .vocab-card:nth-child(2) {
+    animation-delay: 0.04s;
+  }
+
+  .reveal .slides section.slide-word-bank.present .vocab-card:nth-child(3) {
+    animation-delay: 0.08s;
+  }
+
+  .reveal .slides section.slide-word-bank.present .vocab-card:nth-child(4) {
+    animation-delay: 0.12s;
+  }
+
+  .reveal .slides section.slide-word-bank.present .vocab-card:nth-child(5) {
+    animation-delay: 0.16s;
+  }
+
+  .reveal .slides section.slide-word-bank.present .vocab-card:nth-child(6) {
+    animation-delay: 0.2s;
+  }
+
+  .vocab-audio-btn.is-speaking {
+    animation: pulse-soft 0.65s ease infinite;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vocab-card-inner,
+  .vocab-card-face,
+  .vocab-card-face.front,
+  .vocab-card-face.back {
+    transition: none;
+  }
+
+  .vocab-card:not(.empty):not(.is-flipped):hover .vocab-card-inner {
+    transform: none;
+  }
+
+  .vocab-audio-btn {
+    transition: none;
+  }
+
+  .vocab-audio-btn:hover:not(:disabled),
+  .vocab-audio-btn:active:not(:disabled),
+  .vocab-card-face.front .vocab-audio-btn:hover:not(:disabled) {
+    transform: none;
   }
 }
 

@@ -193,17 +193,100 @@
     }
   }
 
+  function toggleVocabCardFlip(card, moveFocus = false) {
+    if (!card) return;
+    const flipped = card.classList.toggle("is-flipped");
+    card.querySelectorAll(".vocab-flip-trigger").forEach((trigger) => {
+      trigger.setAttribute("aria-pressed", flipped ? "true" : "false");
+    });
+
+    if (moveFocus) {
+      const targetTrigger = card.querySelector(
+        flipped
+          ? ".vocab-card-face.back .vocab-flip-trigger"
+          : ".vocab-card-face.front .vocab-flip-trigger"
+      );
+      if (targetTrigger) {
+        targetTrigger.focus({ preventScroll: true });
+      }
+    }
+  }
+
+  function speakVocabCard(rootEl, card, audioBtn, ttsState) {
+    const ttsApi = global.LessonTTS;
+    const tts = ttsApi && typeof ttsApi.getDefaultTTS === "function"
+      ? ttsApi.getDefaultTTS()
+      : null;
+    if (!tts || !tts.isSupported()) return;
+
+    const word = (audioBtn && audioBtn.dataset.ttsWord) || card.dataset.word || "";
+    if (!word) return;
+
+    rootEl.querySelectorAll(".vocab-audio-btn.is-speaking").forEach((btn) => {
+      btn.classList.remove("is-speaking");
+    });
+
+    const token = ++ttsState.token;
+    card.querySelectorAll(".vocab-audio-btn").forEach((btn) => {
+      btn.classList.add("is-speaking");
+    });
+
+    Promise.resolve(tts.speak(word))
+      .catch(() => {})
+      .finally(() => {
+        if (ttsState.token === token) {
+          card.querySelectorAll(".vocab-audio-btn").forEach((btn) => {
+            btn.classList.remove("is-speaking");
+          });
+        }
+      });
+  }
+
+  function bindWordBankInteractions(rootEl) {
+    const ttsApi = global.LessonTTS;
+    const ttsSupported = Boolean(
+      ttsApi && typeof ttsApi.isSupported === "function" && ttsApi.isSupported()
+    );
+    const ttsState = { token: 0 };
+
+    if (!ttsSupported) {
+      rootEl.querySelectorAll(".vocab-audio-btn").forEach((btn) => {
+        btn.hidden = true;
+        btn.disabled = true;
+      });
+    }
+
+    rootEl.addEventListener("keydown", (e) => {
+      if (
+        (e.key === " " || e.key === "Enter") &&
+        e.target.closest(".vocab-card:not(.empty) button")
+      ) {
+        e.stopPropagation();
+      }
+    });
+
+    rootEl.addEventListener("click", (e) => {
+      const audioBtn = e.target.closest(".vocab-audio-btn");
+      if (audioBtn && rootEl.contains(audioBtn)) {
+        e.stopPropagation();
+        const card = audioBtn.closest(".vocab-card:not(.empty)");
+        if (card) speakVocabCard(rootEl, card, audioBtn, ttsState);
+        return;
+      }
+
+      const card = e.target.closest(".vocab-card:not(.empty)");
+      if (!card || !rootEl.contains(card)) return;
+      e.stopPropagation();
+      const fromFlipTrigger = Boolean(e.target.closest(".vocab-flip-trigger"));
+      toggleVocabCardFlip(card, fromFlipTrigger);
+    });
+  }
+
   /**
    * Bind flip-card, quiz, oral-reveal, and book-exercise interactions via event delegation.
    */
   function bindDeckInteractions(rootEl) {
-    rootEl.addEventListener("click", (e) => {
-      const card = e.target.closest(".vocab-card:not(.empty)");
-      if (!card || !rootEl.contains(card)) return;
-      e.stopPropagation();
-      const flipped = card.classList.toggle("is-flipped");
-      card.setAttribute("aria-pressed", flipped ? "true" : "false");
-    });
+    bindWordBankInteractions(rootEl);
 
     bindQuizInteractions(rootEl);
 
@@ -269,7 +352,15 @@
   function bindDeckProgress(rootEl, revealInstance) {
     updateDeckProgress(rootEl, revealInstance);
     revealInstance.on("ready", () => updateDeckProgress(rootEl, revealInstance));
-    revealInstance.on("slidechanged", () => updateDeckProgress(rootEl, revealInstance));
+    revealInstance.on("slidechanged", () => {
+      updateDeckProgress(rootEl, revealInstance);
+      if (global.LessonTTS && typeof global.LessonTTS.getDefaultTTS === "function") {
+        global.LessonTTS.getDefaultTTS().stop();
+      }
+      rootEl.querySelectorAll(".vocab-audio-btn.is-speaking").forEach((btn) => {
+        btn.classList.remove("is-speaking");
+      });
+    });
   }
 
   function hideJsonViewer() {
@@ -417,6 +508,8 @@
     revealOralAnswer,
     bindQuizInteractions,
     toggleBookAnswers,
+    toggleVocabCardFlip,
+    bindWordBankInteractions,
     bindDeckInteractions,
     updateDeckProgress,
     bindDeckProgress,
