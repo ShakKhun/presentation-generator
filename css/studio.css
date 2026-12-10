@@ -42,7 +42,7 @@ body {
 .app-workspace {
   display: grid;
   grid-template-columns: minmax(340px, 44%) 1fr;
-  height: calc(100vh - 49px);
+  height: 100vh;
 }
 
 .panel {
